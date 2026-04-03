@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAU Cafeteria System</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+    
+    // Icons (keeping same icons as before)
+    const Menu = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <line x1="4" x2="20" y1="12" y2="12"/>
+        <line x1="4" x2="20" y1="6" y2="6"/>
+        <line x1="4" x2="20" y1="18" y2="18"/>
+      </svg>
+    );
+    
+    const LogOut = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" x2="9" y1="12" y2="12"/>
+      </svg>
+    );
+    
+    const User = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+    );
+    
+    const Calendar = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+        <line x1="16" x2="16" y1="2" y2="6"/>
+        <line x1="8" x2="8" y1="2" y2="6"/>
+        <line x1="3" x2="21" y1="10" y2="10"/>
+      </svg>
+    );
+    
+    const ShoppingCart = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <circle cx="8" cy="21" r="1"/>
+        <circle cx="19" cy="21" r="1"/>
+        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+      </svg>
+    );
+    
+    const Check = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    );
+    
+    const X = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M18 6 6 18"/>
+        <path d="m6 6 12 12"/>
+      </svg>
+    );
+    
+    const ScanLine = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+        <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+        <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+        <path d="M7 12h10"/>
+      </svg>
+    );
+    
+    const Receipt = (props) => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/>
+        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/>
+        <path d="M12 17V7"/>
+      </svg>
+    );
+
+    const KAUCafeteriaApp = () => {
+      // View states
+      const [currentView, setCurrentView] = useState('landing');
+      const [currentUser, setCurrentUser] = useState(null);
+      
+      // Customer states
+      const [cart, setCart] = useState([]);
+      const [showCart, setShowCart] = useState(false);
+      const [showPayment, setShowPayment] = useState(false);
+      const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+      const [currentOrderId, setCurrentOrderId] = useState(null);
+      const [selectedDay, setSelectedDay] = useState('Monday');
+      const [showReceipts, setShowReceipts] = useState(false);
+      const [selectedReceipt, setSelectedReceipt] = useState(null);
+      
+      // Worker states
+      const [scannerActive, setScannerActive] = useState(false);
+      const [scanResult, setScanResult] = useState(null);
+      
+      // Form states
+      const [loginEmail, setLoginEmail] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+      const [signupName, setSignupName] = useState('');
+      const [signupEmail, setSignupEmail] = useState('');
+      const [signupPassword, setSignupPassword] = useState('');
+      const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
+      const [signupEmployeeId, setSignupEmployeeId] = useState('');
+      
+      // Data storage
+      const [accounts, setAccounts] = useState(() => {
+        const stored = localStorage.getItem('kau_accounts');
+        return stored ? JSON.parse(stored) : [
+          { email: 'student@stu.kau.edu.sa', password: 'demo123', name: 'Ahmad Student', type: 'student' },
+          { email: 'staff@kau.edu.sa', password: 'demo123', name: 'Sara Staff', type: 'customer' },
+          { email: 'worker@kau.edu.sa', password: 'worker123', name: 'Ali Worker', type: 'worker', employeeId: 'EMP001' }
+        ];
+      });
+      
+      const [orderHistory, setOrderHistory] = useState(() => {
+        const stored = localStorage.getItem('kau_orders');
+        return stored ? JSON.parse(stored) : [];
+      });
+      
+      const qrRef = useRef(null);
+      const receiptQrRef = useRef(null);
+      const scannerRef = useRef(null);
+      const html5QrCodeRef = useRef(null);
+
+      // Save to localStorage
+      useEffect(() => {
+        localStorage.setItem('kau_accounts', JSON.stringify(accounts));
+      }, [accounts]);
+      
+      useEffect(() => {
+        localStorage.setItem('kau_orders', JSON.stringify(orderHistory));
+      }, [orderHistory]);
+
+      // Weekly menu (keeping same as before)
+      const weeklyMenu = {
+        Monday: [
+          { id: 1, name: 'Kabsa with Chicken', price: 25, category: 'Main' },
+          { id: 2, name: 'Mandi Rice', price: 30, category: 'Main' },
+          { id: 3, name: 'Shawarma Sandwich', price: 15, category: 'Sandwich' },
+          { id: 4, name: 'Falafel Plate', price: 12, category: 'Vegetarian' },
+          { id: 5, name: 'Fresh Orange Juice', price: 8, category: 'Drink' },
+          { id: 6, name: 'Baklava', price: 10, category: 'Dessert' }
+        ],
+        Tuesday: [
+          { id: 7, name: 'Grilled Fish', price: 35, category: 'Main' },
+          { id: 8, name: 'Maqluba', price: 28, category: 'Main' },
+          { id: 9, name: 'Chicken Shawarma Wrap', price: 18, category: 'Sandwich' },
+          { id: 10, name: 'Hummus & Pita', price: 10, category: 'Vegetarian' },
+          { id: 11, name: 'Laban', price: 5, category: 'Drink' },
+          { id: 12, name: 'Kunafa', price: 12, category: 'Dessert' }
+        ],
+        Wednesday: [
+          { id: 13, name: 'Lamb Kabsa', price: 40, category: 'Main' },
+          { id: 14, name: 'Chicken Biryani', price: 26, category: 'Main' },
+          { id: 15, name: 'Beef Burger', price: 22, category: 'Sandwich' },
+          { id: 16, name: 'Tabbouleh Salad', price: 14, category: 'Vegetarian' },
+          { id: 17, name: 'Mint Lemonade', price: 7, category: 'Drink' },
+          { id: 18, name: 'Um Ali', price: 15, category: 'Dessert' }
+        ],
+        Thursday: [
+          { id: 19, name: 'Grilled Chicken', price: 32, category: 'Main' },
+          { id: 20, name: 'Maqlooba with Lamb', price: 38, category: 'Main' },
+          { id: 21, name: 'Falafel Wrap', price: 12, category: 'Sandwich' },
+          { id: 22, name: 'Fattoush Salad', price: 13, category: 'Vegetarian' },
+          { id: 23, name: 'Arabic Coffee', price: 5, category: 'Drink' },
+          { id: 24, name: 'Date Cookies', price: 8, category: 'Dessert' }
+        ],
+        Friday: [
+          { id: 25, name: 'Mixed Grill Platter', price: 45, category: 'Main' },
+          { id: 26, name: 'Seafood Rice', price: 42, category: 'Main' },
+          { id: 27, name: 'Club Sandwich', price: 20, category: 'Sandwich' },
+          { id: 28, name: 'Greek Salad', price: 16, category: 'Vegetarian' },
+          { id: 29, name: 'Fresh Mango Juice', price: 10, category: 'Drink' },
+          { id: 30, name: 'Basbousa', price: 11, category: 'Dessert' }
+        ]
+      };
+
+      const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+      const isStudent = (email) => email.toLowerCase().endsWith('@stu.kau.edu.sa');
+
+      // Auth handlers (same as before - keeping all login/signup logic)
+      const handleLogin = (e, type) => {
+        e.preventDefault();
+        const account = accounts.find(acc => 
+          acc.email === loginEmail && 
+          acc.password === loginPassword &&
+          acc.type === type
+        );
+        
+        if (account) {
+          setCurrentUser({
+            email: account.email,
+            isStudent: isStudent(account.email),
+            name: account.name,
+            type: account.type,
+            employeeId: account.employeeId
+          });
+          setCurrentView(type === 'worker' ? 'workerScanner' : 'customerDashboard');
+          setLoginEmail('');
+          setLoginPassword('');
+        } else {
+          alert('Invalid email or password.');
+        }
+      };
+
+      const handleCustomerSignup = (e) => {
+        e.preventDefault();
+        
+        if (signupPassword !== signupConfirmPassword) {
+          alert('Passwords do not match');
+          return;
+        }
+        
+        if (signupPassword.length < 6) {
+          alert('Password must be at least 6 characters');
+          return;
+        }
+        
+        if (accounts.find(acc => acc.email === signupEmail)) {
+          alert('Email already registered');
+          return;
+        }
+        
+        const newAccount = {
+          email: signupEmail,
+          password: signupPassword,
+          name: signupName,
+          type: isStudent(signupEmail) ? 'student' : 'customer'
+        };
+        
+        setAccounts([...accounts, newAccount]);
+        setCurrentUser({
+          email: newAccount.email,
+          isStudent: isStudent(newAccount.email),
+          name: newAccount.name,
+          type: newAccount.type
+        });
+        setCurrentView('customerDashboard');
+        resetSignupForm();
+      };
+      
+      const handleWorkerSignup = (e) => {
+        e.preventDefault();
+        
+        if (signupPassword !== signupConfirmPassword) {
+          alert('Passwords do not match');
+          return;
+        }
+        
+        if (signupPassword.length < 6) {
+          alert('Password must be at least 6 characters');
+          return;
+        }
+        
+        if (!signupEmployeeId) {
+          alert('Employee ID is required');
+          return;
+        }
+        
+        if (accounts.find(acc => acc.email === signupEmail)) {
+          alert('Email already registered');
+          return;
+        }
+        
+        const newAccount = {
+          email: signupEmail,
+          password: signupPassword,
+          name: signupName,
+          type: 'worker',
+          employeeId: signupEmployeeId
+        };
+        
+        setAccounts([...accounts, newAccount]);
+        setCurrentUser({
+          email: newAccount.email,
+          name: newAccount.name,
+          type: 'worker',
+          employeeId: newAccount.employeeId
+        });
+        setCurrentView('workerScanner');
+        resetSignupForm();
+      };
+
+      const resetSignupForm = () => {
+        setSignupName('');
+        setSignupEmail('');
+        setSignupPassword('');
+        setSignupConfirmPassword('');
+        setSignupEmployeeId('');
+      };
+
+      const handleLogout = () => {
+        if (html5QrCodeRef.current && scannerActive) {
+          html5QrCodeRef.current.stop().catch(console.error);
+        }
+        setCurrentUser(null);
+        setCurrentView('landing');
+        setCart([]);
+        setShowCart(false);
+        setShowPayment(false);
+        setPaymentConfirmed(false);
+        setShowReceipts(false);
+        setScannerActive(false);
+        setScanResult(null);
+      };
+
+      // Cart functions (same as before)
+      const addToCart = (item) => {
+        const existingItem = cart.find(cartItem => cartItem.id === item.id);
+        if (existingItem) {
+          setCart(cart.map(cartItem =>
+            cartItem.id === item.id
+              ? { ...cartItem, quantity: cartItem.quantity + 1 }
+              : cartItem
+          ));
+        } else {
+          setCart([...cart, { ...item, quantity: 1 }]);
+        }
+      };
+
+      const removeFromCart = (itemId) => {
+        setCart(cart.filter(item => item.id !== itemId));
+      };
+
+      const updateQuantity = (itemId, change) => {
+        setCart(cart.map(item => {
+          if (item.id === itemId) {
+            const newQuantity = item.quantity + change;
+            return newQuantity > 0 ? { ...item, quantity: newQuantity } : item;
+          }
+          return item;
+        }).filter(item => item.quantity > 0));
+      };
+
+      const calculateTotal = () => {
+        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const discount = currentUser?.isStudent ? subtotal * 0.5 : 0;
+        return { subtotal, discount, total: subtotal - discount };
+      };
+
+      const generateQRCode = () => {
+        const { total } = calculateTotal();
+        const orderId = 'ORD-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+        const orderData = {
+          orderId: orderId,
+          user: currentUser.email,
+          userName: currentUser.name,
+          items: cart.map(item => ({
+            name: item.name,
+            quantity: item.quantity,
+            price: item.price
+          })),
+          subtotal: calculateTotal().subtotal.toFixed(2),
+          discount: calculateTotal().discount.toFixed(2),
+          total: total.toFixed(2),
+          timestamp: new Date().toISOString(),
+          status: 'pending'
+        };
+        return orderData;
+      };
+
+      const handlePaymentConfirm = () => {
+        const orderData = generateQRCode();
+        setOrderHistory([...orderHistory, orderData]);
+        setCurrentOrderId(orderData.orderId);
+        setPaymentConfirmed(true);
+      };
+
+      // Generate real QR code
+      useEffect(() => {
+        if (paymentConfirmed && qrRef.current && currentOrderId) {
+          qrRef.current.innerHTML = '';
+          const order = orderHistory.find(o => o.orderId === currentOrderId);
+          if (order) {
+            new QRCode(qrRef.current, {
+              text: JSON.stringify(order),
+              width: 256,
+              height: 256,
+              colorDark: '#000000',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.H
+            });
+          }
+        }
+      }, [paymentConfirmed, currentOrderId, orderHistory]);
+      
+      // Generate QR for receipt view
+      useEffect(() => {
+        if (selectedReceipt && receiptQrRef.current) {
+          receiptQrRef.current.innerHTML = '';
+          new QRCode(receiptQrRef.current, {
+            text: JSON.stringify(selectedReceipt),
+            width: 256,
+            height: 256,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        }
+      }, [selectedReceipt]);
+
+      // IMPROVED Scanner functions with better camera handling
+      const startScanner = async () => {
+        setScannerActive(true);
+        setScanResult(null);
+        
+        try {
+          const html5QrCode = new Html5Qrcode("qr-reader");
+          html5QrCodeRef.current = html5QrCode;
+          
+          const config = {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0,
+            formatsToSupport: [ Html5QrcodeScanType.SCAN_TYPE_CAMERA ]
+          };
+
+          const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+            console.log("QR Code detected:", decodedText);
+            validateTicket(decodedText);
+            stopScanner();
+          };
+
+          const qrCodeErrorCallback = (errorMessage) => {
+            // Ignore scan errors, they're normal when no QR code is in view
+          };
+
+          // Try to get all cameras
+          const devices = await Html5Qrcode.getCameras();
+          
+          if (!devices || devices.length === 0) {
+            throw new Error("No cameras found on this device");
+          }
+
+          console.log("Available cameras:", devices);
+
+          // Find back camera (prefer environment facing camera)
+          let selectedCamera = devices.find(device => {
+            const label = device.label.toLowerCase();
+            return label.includes('back') || 
+                   label.includes('rear') || 
+                   label.includes('environment') ||
+                   label.includes('후면') || // Korean
+                   label.includes('trasera'); // Spanish
+          });
+
+          // If no back camera, use first available camera
+          if (!selectedCamera) {
+            selectedCamera = devices[0];
+          }
+
+          console.log("Selected camera:", selectedCamera);
+
+          // Start scanning
+          await html5QrCode.start(
+            selectedCamera.id,
+            config,
+            qrCodeSuccessCallback,
+            qrCodeErrorCallback
+          );
+
+          console.log("Scanner started successfully");
+
+        } catch (err) {
+          console.error("Scanner start error:", err);
+          setScannerActive(false);
+          
+          let errorMsg = "Camera Error: ";
+          
+          if (err.name === 'NotAllowedError') {
+            errorMsg += "Camera permission was denied. Please:\n\n" +
+                       "1. Click the camera icon in your browser's address bar\n" +
+                       "2. Select 'Allow' for camera access\n" +
+                       "3. Refresh the page and try again";
+          } else if (err.name === 'NotFoundError') {
+            errorMsg += "No camera was found on your device.";
+          } else if (err.name === 'NotReadableError') {
+            errorMsg += "Camera is already in use by another app. Please close other camera apps and try again.";
+          } else if (err.message && err.message.includes("getUserMedia")) {
+            errorMsg += "Your browser doesn't support camera access. Try using Chrome or Safari.";
+          } else {
+            errorMsg += err.message || "Unknown error occurred";
+          }
+          
+          alert(errorMsg);
+        }
+      };
+      
+      const stopScanner = () => {
+        if (html5QrCodeRef.current && scannerActive) {
+          html5QrCodeRef.current.stop()
+            .then(() => {
+              console.log("Scanner stopped");
+              setScannerActive(false);
+            })
+            .catch(err => {
+              console.error("Error stopping scanner:", err);
+              setScannerActive(false);
+            });
+        }
+      };
+
+      const validateTicket = (data) => {
+        try {
+          const scannedData = JSON.parse(data);
+          const order = orderHistory.find(o => o.orderId === scannedData.orderId);
+          
+          if (order) {
+            if (order.status === 'completed') {
+              setScanResult({
+                success: false,
+                message: `Order ${scannedData.orderId} was already fulfilled`,
+                order: order
+              });
+            } else {
+              const updatedHistory = orderHistory.map(o =>
+                o.orderId === scannedData.orderId ? { ...o, status: 'completed', fulfilledAt: new Date().toISOString() } : o
+              );
+              setOrderHistory(updatedHistory);
+              setScanResult({
+                success: true,
+                message: `Order ${scannedData.orderId} verified!`,
+                order: scannedData
+              });
+            }
+          } else {
+            setScanResult({
+              success: false,
+              message: 'Invalid QR code or order not found',
+              order: null
+            });
+          }
+        } catch (error) {
+          setScanResult({
+            success: false,
+            message: 'Invalid QR code format',
+            order: null
+          });
+        }
+      };
+
+      const getUserOrders = () => {
+        return orderHistory.filter(o => o.user === currentUser?.email).sort((a, b) => 
+          new Date(b.timestamp) - new Date(a.timestamp)
+        );
+      };
+
+      // SIMPLIFIED VIEWS - Only showing key differences from before
+      
+      // Landing Page (same as before, keeping all the code)
+      if (currentView === 'landing') {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center p-4">
+            <div className="max-w-5xl w-full">
+              <div className="text-center mb-12">
+                <div className="w-24 h-24 bg-orange-500 rounded-full mx-auto mb-6 flex items-center justify-center shadow-lg">
+                  <Menu className="w-12 h-12 text-white" />
+                </div>
+                <h1 className="text-5xl font-bold text-orange-600 mb-3">KAU Cafeteria</h1>
+                <p className="text-xl text-gray-600">King Abdulaziz University Food Service System</p>
+              </div>
+              
+              <div className="grid md:grid-cols-2 gap-8">
+                <div className="bg-white rounded-3xl shadow-2xl p-8 hover:shadow-3xl transition-shadow">
+                  <div className="text-center mb-6">
+                    <div className="w-16 h-16 bg-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                      <User className="w-8 h-8 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Customer Portal</h2>
+                    <p className="text-gray-600">Order meals and manage your tickets</p>
+                  </div>
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => setCurrentView('customerLogin')}
+                      className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                    >
+                      Login
+                    </button>
+                    <button
+                      onClick={() => setCurrentView('customerSignup')}
+                      className="w-full bg-white border-2 border-blue-500 text-blue-500 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+                    >
+                      Sign Up
+                    </button>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-3xl shadow-2xl p-8 hover:shadow-3xl transition-shadow">
+                  <div className="text-center mb-6">
+                    <div className="w-16 h-16 bg-orange-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                      <ScanLine className="w-8 h-8 text-white" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Worker Portal</h2>
+                    <p className="text-gray-600">Scan and validate customer orders</p>
+                  </div>
+                  <div className="space-y-3">
+                    <button
+                      onClick={() => setCurrentView('workerLogin')}
+                      className="w-full bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                    >
+                      Login
+                    </button>
+                    <button
+                      onClick={() => setCurrentView('workerSignup')}
+                      className="w-full bg-white border-2 border-orange-500 text-orange-500 py-3 rounded-lg font-semibold hover:bg-orange-50 transition-colors"
+                    >
+                      Register as Worker
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="text-center mt-8 text-gray-600">
+                <p className="text-sm">© 2025 King Abdulaziz University Cafeteria System</p>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Customer Login (keeping same as before, but including for completeness)
+      if (currentView === 'customerLogin') {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+              <button
+                onClick={() => setCurrentView('landing')}
+                className="text-gray-600 hover:text-gray-800 mb-4"
+              >
+                ← Back
+              </button>
+              
+              <div className="text-center mb-8">
+                <div className="w-20 h-20 bg-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                  <User className="w-10 h-10 text-white" />
+                </div>
+                <h1 className="text-3xl font-bold text-gray-800 mb-2">Customer Login</h1>
+                <p className="text-gray-600">Welcome back!</p>
+              </div>
+              
+              <form onSubmit={(e) => handleLogin(e, 'customer')} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                  <input
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="your.email@kau.edu.sa"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                  <input
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <button
+                  type="submit"
+                  className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                >
+                  Login
+                </button>
+              </form>
+              
+              <div className="text-center mt-6">
+                <button
+                  onClick={() => setCurrentView('customerSignup')}
+                  className="text-blue-600 hover:text-blue-700 font-semibold"
+                >
+                  Don't have an account? Sign Up
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Customer Signup (same as before)
+      if (currentView === 'customerSignup') {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+              <button
+                onClick={() => setCurrentView('landing')}
+                className="text-gray-600 hover:text-gray-800 mb-4"
+              >
+                ← Back
+              </button>
+              
+              <div className="text-center mb-8">
+                <div className="w-20 h-20 bg-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                  <User className="w-10 h-10 text-white" />
+                </div>
+                <h1 className="text-3xl font-bold text-gray-800 mb-2">Create Account</h1>
+                <p className="text-gray-600">Join KAU Cafeteria</p>
+              </div>
+              
+              <form onSubmit={handleCustomerSignup} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                  <input
+                    type="text"
+                    value={signupName}
+                    onChange={(e) => setSignupName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                  <input
+                    type="email"
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    placeholder="your.email@kau.edu.sa"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                  {signupEmail && isStudent(signupEmail) && (
+                    <p className="text-xs text-green-600 mt-1">✓ Student email - 50% discount eligible</p>
+                  )}
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                  <input
+                    type="password"
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+                  <input
+                    type="password"
+                    value={signupConfirmPassword}
+                    onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <button
+                  type="submit"
+                  className="w-full bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors"
+                >
+                  Sign Up
+                </button>
+              </form>
+              
+              <div className="text-center mt-6">
+                <button
+                  onClick={() => setCurrentView('customerLogin')}
+                  className="text-blue-600 hover:text-blue-700 font-semibold"
+                >
+                  Already have an account? Login
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Worker Login (same as before)
+      if (currentView === 'workerLogin') {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+              <button
+                onClick={() => setCurrentView('landing')}
+                className="text-gray-600 hover:text-gray-800 mb-4"
+              >
+                ← Back
+              </button>
+              
+              <div className="text-center mb-8">
+                <div className="w-20 h-20 bg-orange-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                  <ScanLine className="w-10 h-10 text-white" />
+                </div>
+                <h1 className="text-3xl font-bold text-gray-800 mb-2">Worker Login</h1>
+                <p className="text-gray-600">Access Scanner Portal</p>
+              </div>
+              
+              <form onSubmit={(e) => handleLogin(e, 'worker')} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                  <input
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="worker@kau.edu.sa"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                  <input
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <button
+                  type="submit"
+                  className="w-full bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                >
+                  Login
+                </button>
+              </form>
+              
+              <div className="text-center mt-6">
+                <button
+                  onClick={() => setCurrentView('workerSignup')}
+                  className="text-orange-600 hover:text-orange-700 font-semibold"
+                >
+                  Need worker access? Register
+                </button>
+              </div>
+              
+              <div className="bg-orange-50 rounded-lg p-4 mt-6">
+                <p className="text-center text-sm text-gray-700 font-semibold mb-2">Demo Worker Account:</p>
+                <p className="text-xs text-gray-600 text-center">worker@kau.edu.sa / worker123</p>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Worker Signup (same as before)
+      if (currentView === 'workerSignup') {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md">
+              <button
+                onClick={() => setCurrentView('landing')}
+                className="text-gray-600 hover:text-gray-800 mb-4"
+              >
+                ← Back
+              </button>
+              
+              <div className="text-center mb-8">
+                <div className="w-20 h-20 bg-orange-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                  <ScanLine className="w-10 h-10 text-white" />
+                </div>
+                <h1 className="text-3xl font-bold text-gray-800 mb-2">Worker Registration</h1>
+                <p className="text-gray-600">Register for cafeteria access</p>
+              </div>
+              
+              <form onSubmit={handleWorkerSignup} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                  <input
+                    type="text"
+                    value={signupName}
+                    onChange={(e) => setSignupName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Employee ID</label>
+                  <input
+                    type="text"
+                    value={signupEmployeeId}
+                    onChange={(e) => setSignupEmployeeId(e.target.value)}
+                    placeholder="EMP001"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Work Email</label>
+                  <input
+                    type="email"
+                    value={signupEmail}
+                    onChange={(e) => setSignupEmail(e.target.value)}
+                    placeholder="yourname@kau.edu.sa"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                  <input
+                    type="password"
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="At least 6 characters"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+                  <input
+                    type="password"
+                    value={signupConfirmPassword}
+                    onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-orange-500 focus:outline-none"
+                    required
+                  />
+                </div>
+                
+                <button
+                  type="submit"
+                  className="w-full bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                >
+                  Register
+                </button>
+              </form>
+              
+              <div className="text-center mt-6">
+                <button
+                  onClick={() => setCurrentView('workerLogin')}
+                  className="text-orange-600 hover:text-orange-700 font-semibold"
+                >
+                  Already registered? Login
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Receipt View Modal (same as before)
+      if (selectedReceipt) {
+        return (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+            <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full max-h-screen overflow-y-auto">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-800">Order Receipt</h2>
+                <button
+                  onClick={() => setSelectedReceipt(null)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+              
+              <div className="bg-green-50 border-4 border-green-500 p-6 rounded-xl mb-6">
+                <div className="flex justify-center">
+                  <div ref={receiptQrRef} className="bg-white p-4 rounded-lg"></div>
+                </div>
+              </div>
+              
+              <div className="space-y-3 mb-6">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Order ID:</span>
+                  <span className="font-semibold">{selectedReceipt.orderId}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Date:</span>
+                  <span className="font-semibold">{new Date(selectedReceipt.timestamp).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Total:</span>
+                  <span className="font-semibold text-orange-600">{selectedReceipt.total} SAR</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Status:</span>
+                  <span className={`font-semibold ${selectedReceipt.status === 'completed' ? 'text-green-600' : 'text-orange-600'}`}>
+                    {selectedReceipt.status === 'completed' ? 'Fulfilled' : 'Pending'}
+                  </span>
+                </div>
+              </div>
+              
+              <div className="border-t pt-4">
+                <h3 className="font-semibold mb-2">Items:</h3>
+                {selectedReceipt.items.map((item, idx) => (
+                  <div key={idx} className="flex justify-between text-sm mb-1">
+                    <span>{item.name} x{item.quantity}</span>
+                    <span>{(item.price * item.quantity).toFixed(2)} SAR</span>
+                  </div>
+                ))}
+              </div>
+              
+              <button
+                onClick={() => setSelectedReceipt(null)}
+                className="w-full mt-6 bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // Receipts List (same as before but showing for completeness)
+      if (showReceipts && currentView === 'customerDashboard') {
+        const userOrders = getUserOrders();
+        
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100">
+            <div className="bg-orange-500 text-white p-4 shadow-lg">
+              <div className="max-w-4xl mx-auto flex justify-between items-center">
+                <h2 className="text-2xl font-bold">My Receipts</h2>
+                <button
+                  onClick={() => setShowReceipts(false)}
+                  className="bg-white text-orange-500 px-4 py-2 rounded-lg font-semibold hover:bg-orange-50 transition-colors"
+                >
+                  Back to Menu
+                </button>
+              </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto p-6">
+              {userOrders.length === 0 ? (
+                <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+                  <Receipt className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <p className="text-xl text-gray-500">No orders yet</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {userOrders.map((order) => (
+                    <div
+                      key={order.orderId}
+                      className="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow cursor-pointer"
+                      onClick={() => setSelectedReceipt(order)}
+                    >
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h3 className="font-bold text-lg text-gray-800">{order.orderId}</h3>
+                          <p className="text-sm text-gray-500">{new Date(order.timestamp).toLocaleString()}</p>
+                        </div>
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            order.status === 'completed'
+                              ? 'bg-green-500 text-white'
+                              : 'bg-orange-500 text-white'
+                          }`}
+                        >
+                          {order.status === 'completed' ? 'Fulfilled' : 'Pending'}
+                        </span>
+                      </div>
+                      
+                      <div className="flex justify-between items-center">
+                        <div className="text-sm text-gray-600">
+                          {order.items.length} item(s)
+                        </div>
+                        <div className="text-xl font-bold text-orange-600">{order.total} SAR</div>
+                      </div>
+                      
+                      <button className="mt-4 w-full bg-orange-100 text-orange-600 py-2 rounded-lg font-semibold hover:bg-orange-200 transition-colors">
+                        View QR Code
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // Payment Screen (keeping all same as before)
+      if (showPayment) {
+        const { subtotal, discount, total } = calculateTotal();
+
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 p-4">
+            <div className="max-w-md mx-auto">
+              <div className="bg-white rounded-2xl shadow-2xl p-8">
+                {!paymentConfirmed ? (
+                  <>
+                    <h2 className="text-2xl font-bold text-orange-600 mb-6 text-center">Confirm Your Order</h2>
+                    
+                    <div className="bg-orange-50 p-6 rounded-xl mb-6">
+                      <h3 className="font-semibold text-gray-700 mb-3">Order Summary:</h3>
+                      {cart.map((item) => (
+                        <div key={item.id} className="flex justify-between text-sm mb-2">
+                          <span className="text-gray-600">{item.name} x{item.quantity}</span>
+                          <span className="font-semibold">{(item.price * item.quantity).toFixed(2)} SAR</span>
+                        </div>
+                      ))}
+                      
+                      <div className="border-t border-orange-200 mt-4 pt-4">
+                        <div className="flex justify-between mb-2">
+                          <span className="text-gray-700">Subtotal:</span>
+                          <span className="font-semibold">{subtotal.toFixed(2)} SAR</span>
+                        </div>
+                        {discount > 0 && (
+                          <div className="flex justify-between mb-2 text-green-600">
+                            <span>Student Discount (50%):</span>
+                            <span className="font-semibold">-{discount.toFixed(2)} SAR</span>
+                          </div>
+                        )}
+                        <div className="border-t-2 border-orange-200 mt-2 pt-2 flex justify-between">
+                          <span className="text-xl font-bold text-orange-600">Total:</span>
+                          <span className="text-xl font-bold text-orange-600">{total.toFixed(2)} SAR</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <button
+                        onClick={handlePaymentConfirm}
+                        className="w-full bg-green-500 text-white py-4 rounded-lg font-bold text-lg hover:bg-green-600 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Check className="w-6 h-6" />
+                        Confirm & Pay
+                      </button>
+                      <button
+                        onClick={() => setShowPayment(false)}
+                        className="w-full bg-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-400 transition-colors"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-center">
+                    <div className="w-20 h-20 bg-green-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                      <Check className="w-12 h-12 text-white" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-green-600 mb-2">Payment Successful!</h3>
+                    <p className="text-gray-600 mb-6">Thank you for your order</p>
+                    
+                    <div className="bg-white border-4 border-green-500 p-6 rounded-xl mb-6">
+                      <p className="text-center text-sm text-gray-600 mb-4 font-semibold">Your Order QR Code</p>
+                      <div className="flex justify-center">
+                        <div ref={qrRef} className="bg-white p-4 rounded-lg"></div>
+                      </div>
+                      <div className="mt-4 p-3 bg-gray-50 rounded">
+                        <p className="text-xs font-mono text-gray-700 font-semibold mb-2">Order ID: {currentOrderId}</p>
+                        <p className="text-xs text-gray-500 mb-2">Show this to the cafeteria worker</p>
+                      </div>
+                    </div>
+                    
+                    <p className="text-sm text-gray-500 mb-2">Your receipt has been saved to "My Receipts"</p>
+                    <p className="text-xs text-blue-600 mb-4">Take a screenshot if needed</p>
+                    
+                    <button
+                      onClick={() => {
+                        setCart([]);
+                        setShowPayment(false);
+                        setShowCart(false);
+                        setPaymentConfirmed(false);
+                        setCurrentOrderId(null);
+                      }}
+                      className="w-full bg-orange-500 text-white py-3 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                    >
+                      Back to Menu
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Cart View (keeping same as before)
+      if (showCart) {
+        const { subtotal, discount, total } = calculateTotal();
+
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100">
+            <div className="bg-orange-500 text-white p-4 shadow-lg">
+              <div className="max-w-4xl mx-auto flex justify-between items-center">
+                <h2 className="text-2xl font-bold">Your Cart</h2>
+                <button
+                  onClick={() => setShowCart(false)}
+                  className="bg-white text-orange-500 px-4 py-2 rounded-lg font-semibold hover:bg-orange-50 transition-colors"
+                >
+                  Back to Menu
+                </button>
+              </div>
+            </div>
+
+            <div className="max-w-4xl mx-auto p-4">
+              {cart.length === 0 ? (
+                <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+                  <ShoppingCart className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+                  <p className="text-xl text-gray-500">Your cart is empty</p>
+                </div>
+              ) : (
+                <>
+                  <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+                    {cart.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between py-4 border-b border-gray-200 last:border-b-0">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-800">{item.name}</h3>
+                          <p className="text-sm text-gray-500">{item.price} SAR each</p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => updateQuantity(item.id, -1)}
+                              className="w-8 h-8 bg-orange-100 text-orange-600 rounded-full font-bold hover:bg-orange-200"
+                            >
+                              -
+                            </button>
+                            <span className="font-semibold w-8 text-center">{item.quantity}</span>
+                            <button
+                              onClick={() => updateQuantity(item.id, 1)}
+                              className="w-8 h-8 bg-orange-100 text-orange-600 rounded-full font-bold hover:bg-orange-200"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <div className="w-24 text-right font-semibold">
+                            {(item.price * item.quantity).toFixed(2)} SAR
+                          </div>
+                          <button
+                            onClick={() => removeFromCart(item.id)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-white rounded-2xl shadow-lg p-6">
+                    <div className="space-y-3 mb-6">
+                      <div className="flex justify-between text-gray-700">
+                        <span>Subtotal:</span>
+                        <span className="font-semibold">{subtotal.toFixed(2)} SAR</span>
+                      </div>
+                      {discount > 0 && (
+                        <div className="flex justify-between text-green-600">
+                          <span>Student Discount (50%):</span>
+                          <span className="font-semibold">-{discount.toFixed(2)} SAR</span>
+                        </div>
+                      )}
+                      <div className="border-t-2 border-orange-200 pt-3 flex justify-between">
+                        <span className="text-xl font-bold text-orange-600">Total:</span>
+                        <span className="text-xl font-bold text-orange-600">{total.toFixed(2)} SAR</span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setShowPayment(true)}
+                      className="w-full bg-orange-500 text-white py-4 rounded-lg font-bold text-lg hover:bg-orange-600 transition-colors"
+                    >
+                      Proceed to Payment
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // IMPROVED Worker Scanner with better camera UI
+      if (currentView === 'workerScanner') {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100">
+            <div className="bg-orange-500 text-white p-4 shadow-lg">
+              <div className="max-w-4xl mx-auto flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">QR Code Scanner</h2>
+                  <p className="text-sm text-orange-100">Worker: {currentUser.name} ({currentUser.employeeId})</p>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="bg-white text-orange-500 px-4 py-2 rounded-lg font-semibold hover:bg-orange-50 transition-colors flex items-center gap-2"
+                >
+                  <LogOut className="w-5 h-5" />
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <div className="max-w-2xl mx-auto p-6">
+              <div className="bg-white rounded-2xl shadow-2xl p-8">
+                <div className="text-center mb-6">
+                  <div className="w-20 h-20 bg-orange-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <ScanLine className="w-10 h-10 text-white" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-800 mb-2">Scan Customer Order</h3>
+                  <p className="text-gray-600">Point camera at QR code</p>
+                </div>
+
+                {/* Camera Scanner */}
+                <div className="mb-6">
+                  <div 
+                    id="qr-reader" 
+                    className="mb-4 rounded-lg overflow-hidden border-4 border-gray-300"
+                    style={{ minHeight: scannerActive ? '300px' : '0px' }}
+                  ></div>
+                  
+                  {!scannerActive ? (
+                    <button
+                      onClick={startScanner}
+                      className="w-full bg-blue-500 text-white py-4 rounded-lg font-bold text-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <ScanLine className="w-6 h-6" />
+                      Start Camera Scanner
+                    </button>
+                  ) : (
+                    <button
+                      onClick={stopScanner}
+                      className="w-full bg-red-500 text-white py-4 rounded-lg font-bold text-lg hover:bg-red-600 transition-colors"
+                    >
+                      Stop Scanner
+                    </button>
+                  )}
+                </div>
+
+                {/* Scan Result */}
+                {scanResult && (
+                  <div className={`mb-6 p-6 rounded-xl border-4 ${
+                    scanResult.success ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'
+                  }`}>
+                    <div className="flex items-center gap-3 mb-3">
+                      {scanResult.success ? (
+                        <Check className="w-8 h-8 text-green-600" />
+                      ) : (
+                        <X className="w-8 h-8 text-red-600" />
+                      )}
+                      <h4 className={`text-xl font-bold ${
+                        scanResult.success ? 'text-green-800' : 'text-red-800'
+                      }`}>
+                        {scanResult.success ? 'Order Verified!' : 'Validation Failed'}
+                      </h4>
+                    </div>
+                    <p className={`text-sm ${scanResult.success ? 'text-green-700' : 'text-red-700'}`}>
+                      {scanResult.message}
+                    </p>
+                    {scanResult.order && (
+                      <div className="mt-4 pt-4 border-t border-gray-300">
+                        <p className="text-sm"><strong>Customer:</strong> {scanResult.order.userName}</p>
+                        <p className="text-sm"><strong>Total:</strong> {scanResult.order.total} SAR</p>
+                        <p className="text-sm"><strong>Items:</strong> {scanResult.order.items?.length || 0}</p>
+                      </div>
+                    )}
+                    <button
+                      onClick={() => setScanResult(null)}
+                      className="mt-4 w-full bg-gray-600 text-white py-2 rounded-lg hover:bg-gray-700"
+                    >
+                      Clear Result
+                    </button>
+                  </div>
+                )}
+
+                {/* Instructions */}
+                <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-4 mb-6">
+                  <h4 className="font-semibold text-blue-800 mb-2">📱 Camera Tips:</h4>
+                  <ul className="text-sm text-blue-700 space-y-1">
+                    <li>• Allow camera permission when prompted</li>
+                    <li>• Hold phone steady over QR code</li>
+                    <li>• Make sure QR code is well-lit</li>
+                    <li>• Keep camera 10-15cm from QR code</li>
+                  </ul>
+                </div>
+
+                {/* Order History */}
+                <div className="mt-8 pt-6 border-t border-gray-200">
+                  <h4 className="font-semibold text-gray-700 mb-4">Recent Orders:</h4>
+                  {orderHistory.length === 0 ? (
+                    <p className="text-gray-500 text-center py-4">No orders yet</p>
+                  ) : (
+                    <div className="space-y-3 max-h-96 overflow-y-auto">
+                      {orderHistory.slice().reverse().slice(0, 10).map((order, index) => (
+                        <div
+                          key={index}
+                          className={`p-4 rounded-lg border-2 ${
+                            order.status === 'completed'
+                              ? 'bg-green-50 border-green-300'
+                              : 'bg-orange-50 border-orange-300'
+                          }`}
+                        >
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <p className="font-bold text-gray-800">{order.orderId}</p>
+                              <p className="text-sm text-gray-600">{order.userName}</p>
+                            </div>
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                order.status === 'completed'
+                                  ? 'bg-green-500 text-white'
+                                  : 'bg-orange-500 text-white'
+                              }`}
+                            >
+                              {order.status === 'completed' ? 'Fulfilled' : 'Pending'}
+                            </span>
+                          </div>
+                          <p className="text-lg font-bold text-orange-600">{order.total} SAR</p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {new Date(order.timestamp).toLocaleString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Customer Dashboard (Main Menu) - Same as before
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100">
+          <div className="bg-orange-500 text-white p-4 shadow-lg">
+            <div className="max-w-6xl mx-auto flex justify-between items-center">
+              <div>
+                <h1 className="text-2xl font-bold">KAU Cafeteria</h1>
+                <p className="text-orange-100 text-sm">Welcome, {currentUser.name}</p>
+                {currentUser.isStudent && (
+                  <p className="text-yellow-300 text-xs font-semibold">✓ Student Discount Active (50% off)</p>
+                )}
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowReceipts(true)}
+                  className="bg-white text-orange-500 px-4 py-2 rounded-lg font-semibold hover:bg-orange-50 transition-colors flex items-center gap-2"
+                >
+                  <Receipt className="w-5 h-5" />
+                  Receipts
+                </button>
+                <button
+                  onClick={() => setShowCart(true)}
+                  className="relative bg-white text-orange-500 px-4 py-2 rounded-lg font-semibold hover:bg-orange-50 transition-colors flex items-center gap-2"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  Cart
+                  {cart.length > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full text-xs flex items-center justify-center font-bold">
+                      {cart.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  onClick={handleLogout}
+                  className="bg-orange-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-orange-700 transition-colors flex items-center gap-2"
+                >
+                  <LogOut className="w-5 h-5" />
+                  Logout
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white shadow-md">
+            <div className="max-w-6xl mx-auto p-4">
+              <div className="flex gap-2 overflow-x-auto">
+                {daysOfWeek.map((day) => (
+                  <button
+                    key={day}
+                    onClick={() => setSelectedDay(day)}
+                    className={`px-6 py-3 rounded-lg font-semibold whitespace-nowrap transition-colors ${
+                      selectedDay === day
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-orange-50 text-orange-600 hover:bg-orange-100'
+                    }`}
+                  >
+                    {day}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-6xl mx-auto p-6">
+            <h2 className="text-2xl font-bold text-orange-600 mb-6 flex items-center gap-2">
+              <Calendar className="w-6 h-6" />
+              {selectedDay}'s Menu
+            </h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {weeklyMenu[selectedDay].map((item) => (
+                <div key={item.id} className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
+                  <div className="bg-gradient-to-r from-orange-400 to-orange-500 p-4">
+                    <span className="text-white text-xs font-semibold bg-orange-600 px-3 py-1 rounded-full">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="p-6">
+                    <h3 className="text-lg font-bold text-gray-800 mb-2">{item.name}</h3>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-2xl font-bold text-orange-600">{item.price} SAR</p>
+                        {currentUser.isStudent && (
+                          <p className="text-sm text-green-600 font-semibold">
+                            {(item.price * 0.5).toFixed(2)} SAR after discount
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => addToCart(item)}
+                        className="bg-orange-500 text-white px-6 py-2 rounded-lg font-semibold hover:bg-orange-600 transition-colors"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<KAUCafeteriaApp />, document.getElementById('root'));
+  </script>
+</body>
+</html>
